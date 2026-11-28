@@ -9,6 +9,7 @@ Pick a board (N30, N50, N100, or the larger Challenge 5 boards N200 and N400) an
   * Random       - uniformly random rolls (the "before training" baseline)
   * Q-Learning, SARSA, DQN, PPO, A2C - the trained greedy policies saved in results/ (any seed)
 The page only READS saved policies; it never trains or writes anything.
+The 'Watch it learn' page (app/pages/watch_it_learn.py) trains Q-Learning and SARSA live instead.
 The game itself is the real environment from src/env.py, stepped one roll at a time.
 """
 import sys
@@ -16,7 +17,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-for sub in ("src", "challenges", "demos"):
+for sub in ("app", "src", "challenges", "demos"):
     sys.path.insert(0, str(ROOT / sub))
 
 import numpy as np  # noqa: E402
@@ -27,6 +28,7 @@ from demo import bfs_policy, load_policy  # noqa: E402
 from env import BOARDS, SmartDiceEnv, bfs_min_rolls, optimal_roll_sets  # noqa: E402
 from evaluate import optimal_return  # noqa: E402
 from paths import CHALLENGES, DEEP, TABULAR  # noqa: E402
+from board_view import board_svg  # noqa: E402
 
 BOARD_NAMES = ["N30", "N50", "N100", "N200", "N400"]
 LEARNED = {"Q-Learning": "qlearning", "SARSA": "sarsa", "DQN": "dqn", "PPO": "ppo", "A2C": "a2c"}
@@ -61,72 +63,6 @@ def policy_files(board: str) -> dict:
 def board_facts(board: str) -> dict:
     b = BOARDS[board]
     return {"bfs": bfs_min_rolls(b), "best_return": optimal_return(b), "optimal": optimal_roll_sets(b)}
-
-
-# --------------------------------------------------------------------------- board drawing (SVG)
-def board_cols(n: int) -> int:
-    return 6 if n <= 30 else 10 if n <= 100 else 20
-
-
-def cell_xy(square: int, n: int, cols: int, cs: float):
-    idx = square - 1
-    row, k = divmod(idx, cols)
-    col = k if row % 2 == 0 else cols - 1 - k
-    rows = (n + cols - 1) // cols
-    return col * cs, (rows - 1 - row) * cs
-
-
-def board_svg(board, square: int, path: list, last: tuple | None) -> str:
-    n = board.n
-    cols = board_cols(n)
-    rows = (n + cols - 1) // cols
-    cs = 62 if n <= 100 else 34
-    w, h = cols * cs, rows * cs
-    visited = set(path)
-    fs = 13 if n <= 100 else 9
-    parts = [f'<svg viewBox="-4 -4 {w + 8} {h + 8}" width="100%" style="max-width:{w + 8}px" '
-             f'xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif">',
-             '<defs><marker id="ah-g" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" '
-             'orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a7f37"/></marker>'
-             '<marker id="ah-r" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" '
-             'orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c62828"/></marker></defs>',
-             f'<rect x="-4" y="-4" width="{w + 8}" height="{h + 8}" rx="8" fill="#ffffff"/>']
-    for s in range(1, n + 1):
-        x, y = cell_xy(s, n, cols, cs)
-        fill = "#f6f8fa" if ((s - 1) // cols + (s - 1) % cols) % 2 == 0 else "#ffffff"
-        if s in visited:
-            fill = "#dbeafe"
-        if s == n:
-            fill = "#fde68a"
-        if s in board.ladders:
-            fill = "#dcfce7" if s not in visited else "#bbf7d0"
-        if s in board.snakes:
-            fill = "#fee2e2" if s not in visited else "#fecaca"
-        parts.append(f'<rect x="{x}" y="{y}" width="{cs}" height="{cs}" fill="{fill}" stroke="#d0d7de" stroke-width="1"/>')
-        parts.append(f'<text x="{x + 3}" y="{y + fs + 1}" font-size="{fs}" fill="#57606a">{s}</text>')
-    c = cs / 2
-    for s, e in board.ladders.items():
-        (x1, y1), (x2, y2) = cell_xy(s, n, cols, cs), cell_xy(e, n, cols, cs)
-        parts.append(f'<line x1="{x1 + c}" y1="{y1 + c}" x2="{x2 + c}" y2="{y2 + c}" stroke="#1a7f37" '
-                     f'stroke-width="{max(2.5, cs / 14)}" stroke-linecap="round" marker-end="url(#ah-g)" opacity="0.85"/>')
-    for s, e in board.snakes.items():
-        (x1, y1), (x2, y2) = cell_xy(s, n, cols, cs), cell_xy(e, n, cols, cs)
-        mx, my = (x1 + x2) / 2 + c, (y1 + y2) / 2 + c
-        dx, dy = (y2 - y1), (x1 - x2)
-        ln = max(1.0, (dx * dx + dy * dy) ** 0.5)
-        bend = cs * 0.9
-        qx, qy = mx + dx / ln * bend, my + dy / ln * bend
-        parts.append(f'<path d="M{x1 + c},{y1 + c} Q{qx},{qy} {x2 + c},{y2 + c}" fill="none" stroke="#c62828" '
-                     f'stroke-width="{max(2.5, cs / 14)}" stroke-linecap="round" marker-end="url(#ah-r)" opacity="0.85"/>')
-    if last is not None:                       # the dice landing square of the last roll
-        tx, ty = cell_xy(last[1], n, cols, cs) if last[1] <= n else (None, None)
-        if tx is not None:
-            parts.append(f'<rect x="{tx + 2}" y="{ty + 2}" width="{cs - 4}" height="{cs - 4}" fill="none" '
-                         f'stroke="#f59e0b" stroke-width="3" stroke-dasharray="5 3" rx="4"/>')
-    ax, ay = cell_xy(square, n, cols, cs)
-    parts.append(f'<circle cx="{ax + c}" cy="{ay + c + fs * 0.3}" r="{cs * 0.28}" fill="#2563eb" stroke="#ffffff" stroke-width="3"/>')
-    parts.append("</svg>")
-    return "".join(parts)
 
 
 # --------------------------------------------------------------------------- game state
