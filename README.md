@@ -6,7 +6,7 @@ A Snakes-and-Ladders style board game solved with reinforcement learning. The ag
 - **Group B (written in NumPy):** tabular Q-Learning and SARSA, both epsilon-greedy
 - Boards: N30 (3 ladders, 3 snakes), N50 (5, 5), N100 (8, 8), fixed layouts documented in `src/env.py`
 - **Advanced challenges:** all six: random dice, a one-time snake shield, a dynamic board, a two-player race, DQN vs tabular Q-Learning on larger boards, and reward shaping (see the section below)
-- CPU only, single process, Python 3.10 or newer (tested with 3.12.2, SB3 2.9.2, Gymnasium 1.4.0)
+- CPU only, single process, Python 3.10 or newer (tested with 3.12.2; exact package versions are pinned in `requirements.txt`)
 
 ## Environment rules (`src/env.py`)
 
@@ -22,7 +22,7 @@ A Snakes-and-Ladders style board game solved with reinforcement learning. The ag
 ```
 python -m venv .venv
 .venv\Scripts\activate.bat
-pip install torch --index-url https://download.pytorch.org/whl/cpu
+pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
 pip install -r requirements.txt
 python src/check_install.py
 python src/env.py
@@ -49,7 +49,8 @@ Smart Dice Board Game/
 │   └── plots.py           all required figures
 ├── challenges/            challenge1_random_dice.py ... challenge6_reward_shaping.py
 ├── demos/                 demo.py (play one game), demo_learning.py (watch Q-Learning and SARSA learn)
-├── app/                   live_game.py: watch any player live in the browser (Streamlit)
+├── app/                   live_game.py (watch any saved player), pages/watch_it_learn.py (watch learning live),
+│                          board_view.py (board drawing shared by both pages)
 ├── results/
 │   ├── tabular/           Q-Learning and SARSA runs: *_log.csv, *_Q.npy, *_summary.json
 │   ├── deep_rl/           DQN, PPO, A2C runs: *_episodes.csv, *_evals.csv, *_policy.npy, *_summary.json
@@ -118,6 +119,8 @@ streamlit run app/live_game.py
 ```
 
 This opens a page at http://localhost:8501 where you pick a board (N30, N50, N100, or the Challenge 5 boards N200 and N400) and a player (BFS shortest path, random rolls, or any trained Q-Learning, SARSA, DQN, PPO or A2C seed), then press Play or Step to watch the game roll by roll on a drawn board. It shows each roll, the reward, the total return, and the rolls compared with the BFS minimum. The page uses the real environment from `src/env.py` and only reads the saved policies; it never trains or changes anything.
+
+The second page, **Watch it learn** (in the sidebar), trains Q-Learning and SARSA from scratch side by side while you watch. After every episode it draws each agent's current greedy path on the board and extends two learning curves (greedy path length and reward per episode). On N30 both paths go from looping forever at episode 0 to the 4-roll optimum within a few episodes. The training loop is the same as `src/tabular.py`: with the same board, seed and number of episodes it gives exactly the same Q-table. Nothing is saved.
 
 ## Convergence criterion
 
