@@ -180,7 +180,7 @@ def main_project_rows() -> pd.DataFrame:
         if r.algo == "dqn":
             steps = r.conv_timesteps if pd.notna(r.conv_timesteps) else None
         else:   # tabular: environment steps = training rolls up to and including the convergence episode
-            tag = "" if r.group == "main" else "_extra"
+            tag = "" if r.group == "main" else f"_{r.group}"   # group = file tag without "_" (analyze_tabular)
             log = pd.read_csv(TABULAR / f"tabular_qlearning_{r.board}_seed{int(r.seed)}{tag}_log.csv")
             steps = None if conv is None else int(log.train_moves.iloc[:conv].sum())
         rows.append({"board": r.board, "algo": "Q-Learning" if r.algo == "qlearning" else "DQN", "seed": r.seed,
