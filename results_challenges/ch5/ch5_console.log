@@ -90,11 +90,11 @@
 ==> DQN        N400 seed1: final rolls 35 (BFS 35), converged at episode 1551 / step 119000, 735.7s
   [dqn N400 seed0] step  400000/400000  episodes= 9065  greedy: success=100%  rolls=  35.0  return=  320.0  t= 735.0s
 ==> DQN        N400 seed0: final rolls 35 (BFS 35), converged at episode 1657 / step 122500, 739.0s
-C:\Users\HP\Desktop\Ejust\Projects\Smart Dice Board Game\challenge5_dqn_vs_tabular.py:234: RuntimeWarning: All-NaN slice encountered
+challenge5_dqn_vs_tabular.py:234: RuntimeWarning: All-NaN slice encountered
   return np.nanmedian(np.vstack(ys), axis=0)
-C:\Users\HP\Desktop\Ejust\Projects\Smart Dice Board Game\challenge5_dqn_vs_tabular.py:234: RuntimeWarning: All-NaN slice encountered
+challenge5_dqn_vs_tabular.py:234: RuntimeWarning: All-NaN slice encountered
   return np.nanmedian(np.vstack(ys), axis=0)
-C:\Users\HP\Desktop\Ejust\Projects\Smart Dice Board Game\challenge5_dqn_vs_tabular.py:234: RuntimeWarning: All-NaN slice encountered
+challenge5_dqn_vs_tabular.py:234: RuntimeWarning: All-NaN slice encountered
   return np.nanmedian(np.vstack(ys), axis=0)
 board   N       algo  seeds  BFS  best_return  disc_opt_rolls  disc_opt_return  share_matching_disc_opt_%  success_%  final_rolls_mean  final_rolls_sd  final_return_mean  conv_episodes_median  conv_episodes_min  conv_episodes_max  conv_steps_median  not_converged  wall_s_median
   N30  30 Q-Learning     20    4        139.0               4            139.0                      100.0      100.0              4.00            0.00              139.0                  17.5                4.0              260.0              244.0              0            NaN
